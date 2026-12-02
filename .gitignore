@@ -1,0 +1,8 @@
+receiver/src-tauri/target/
+receiver/src-tauri/binaries/
+receiver/src-tauri/gen/
+backend/build/
+backend/dist/
+backend/*.spec
+__pycache__/
+out/

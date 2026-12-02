@@ -1,0 +1,53 @@
+name: Build receiver installer
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: receiver/src-tauri
+
+      - name: Python packages
+        run: python -m pip install fastapi uvicorn psutil pydantic pyinstaller
+
+      - name: Build and sign
+        id: build
+        env:
+          KIMT_RECEIVER_SIGNING_KEY: ${{ secrets.KIMT_RECEIVER_SIGNING_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: python ci/ci_build.py
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.build.outputs.version }}
+          name: KIMT 수신기 v${{ steps.build.outputs.version }}
+          make_latest: true
+          body: |
+            판독실 PC 에서 kimt-receiver-setup_${{ steps.build.outputs.version }}.exe 를 받아 실행하세요.
+            구버전 수신기(MSI)가 있으면 설치 파일이 스스로 지웁니다.
+            이후 업데이트는 Suite 판독실 전송 패널의 [업데이트]로 원격 설치됩니다.
+          files: |
+            out/kimt-receiver-setup_${{ steps.build.outputs.version }}.exe
+            out/kimt-receiver-update.json
